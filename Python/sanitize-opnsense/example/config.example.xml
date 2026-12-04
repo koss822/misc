@@ -1,0 +1,91 @@
+<?xml version="1.0"?>
+<!-- Fake OPNsense config for testing. All keys and passwords are dummy values. -->
+<opnsense>
+  <version>24.7</version>
+  <system>
+    <hostname>fw</hostname>
+    <domain>home.example</domain>
+    <user>
+      <name>root</name>
+      <password>$2y$11$abcdefghijklmnopqrstuuJ0nNnLqkqVZpL6c7y1o9kQGv3yXoHde</password>
+      <otp_seed>JBSWY3DPEHPK3PXP</otp_seed>
+      <authorizedkeys>c3NoLWVkMjU1MTkgQUFBQUMzTnphQzFsWkRJMU5URTVBQUFBSUZha2VLZXk=</authorizedkeys>
+      <apikeys>
+        <item>
+          <key>fakeapikeyAAAABBBBCCCCDDDDEEEEFFFFGGGGHHHHIIII</key>
+          <secret>$6$fakesalt$fakehashfakehashfakehash</secret>
+        </item>
+      </apikeys>
+    </user>
+    <disable_password_login>1</disable_password_login>
+    <dnsserver>1.1.1.1</dnsserver>
+    <dnsserver>192.168.1.1</dnsserver>
+  </system>
+  <interfaces>
+    <wan>
+      <ipaddr>85.207.12.34</ipaddr>
+      <subnet>24</subnet>
+      <gateway>85.207.12.1</gateway>
+    </wan>
+    <lan>
+      <ipaddr>192.168.1.1</ipaddr>
+      <subnet>24</subnet>
+    </lan>
+  </interfaces>
+  <snmpd>
+    <rocommunity>my-secret-community</rocommunity>
+  </snmpd>
+  <ipsec>
+    <phase1>
+      <remote-gateway>85.207.99.5</remote-gateway>
+      <pre-shared-key>SuperSecretIpsecKey123</pre-shared-key>
+      <encryption-algorithm>
+        <name>aes</name>
+      </encryption-algorithm>
+      <hash-algorithm>sha256</hash-algorithm>
+    </phase1>
+  </ipsec>
+  <OPNsense>
+    <wireguard>
+      <server>
+        <servers>
+          <server uuid="11111111-2222-3333-4444-555555555555">
+            <name>wg0</name>
+            <pubkey>FakePublicKeyFakePublicKeyFakePublicKey12=</pubkey>
+            <privkey>FakePrivateKeyFakePrivateKeyFakePrivateK=</privkey>
+            <port>51820</port>
+            <tunneladdress>10.10.10.1/24</tunneladdress>
+          </server>
+        </servers>
+      </server>
+      <client>
+        <clients>
+          <client uuid="66666666-7777-8888-9999-000000000000">
+            <name>phone</name>
+            <pubkey>PeerPublicKeyPeerPublicKeyPeerPublicKey1=</pubkey>
+            <psk>FakePresharedKeyFakePresharedKeyFakePSK1=</psk>
+            <serveraddress>2a00:1028:1234:5678::1</serveraddress>
+            <tunneladdress>10.10.10.2/32</tunneladdress>
+          </client>
+        </clients>
+      </client>
+    </wireguard>
+  </OPNsense>
+  <ca>
+    <refid>5f1a2b3c4d5e6</refid>
+    <descr>Home CA</descr>
+    <crt>LS0tLS1CRUdJTiBDRVJUSUZJQ0FURS0tLS0tCkZBS0VDRVJUCi0tLS0tRU5EIENFUlRJRklDQVRFLS0tLS0K</crt>
+    <prv>LS0tLS1CRUdJTiBQUklWQVRFIEtFWS0tLS0tCkZBS0VLRVkKLS0tLS1FTkQgUFJJVkFURSBLRVktLS0tLQo=</prv>
+  </ca>
+  <openvpn>
+    <openvpn-server>
+      <tls>-----BEGIN OpenVPN Static key V1-----
+00112233445566778899aabbccddeeff
+-----END OpenVPN Static key V1-----
+</tls>
+    </openvpn-server>
+  </openvpn>
+  <rrddata>
+    <rrddatafile><filename>wan-traffic.rrd</filename><xmldata>bigblob</xmldata></rrddatafile>
+  </rrddata>
+</opnsense>

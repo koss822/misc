@@ -1,0 +1,3 @@
+# Never commit real OPNsense backups or their sanitized copies
+*.xml
+!example/config.example.xml
