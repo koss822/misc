@@ -1,0 +1,13 @@
+[Unit]
+Description=Daily e-mail digest of long-standing Zabbix problems
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=oneshot
+EnvironmentFile=%h/.config/zabbix-problem-digest/env
+ExecStart=/usr/bin/python3 %h/.local/bin/zabbix_problem_digest.py
+TimeoutStartSec=5min
+
+[Install]
+WantedBy=default.target

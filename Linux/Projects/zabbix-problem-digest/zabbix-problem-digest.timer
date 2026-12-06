@@ -1,0 +1,10 @@
+[Unit]
+Description=Run the Zabbix problem digest every day at 02:00
+
+[Timer]
+OnCalendar=*-*-* 02:00:00
+Persistent=true
+AccuracySec=1min
+
+[Install]
+WantedBy=timers.target
