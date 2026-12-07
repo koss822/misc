@@ -1,4 +1,8 @@
+# Managed by Ansible (misc/Linux/Ansible/smtp) - local changes will be overwritten
 # See /usr/share/postfix/main.cf.dist for a commented, more complete version
+
+# use current defaults (removes "backwards-compatible default settings" warning)
+compatibility_level = 3.6
 
 
 # Debian specific:  Specifying a file name will cause the first
@@ -6,7 +10,7 @@
 # is /etc/mailname.
 #myorigin = /etc/mailname
 
-smtpd_banner = $myhostname ESMTP $mail_name (Ubuntu)
+smtpd_banner = $myhostname ESMTP $mail_name
 biff = no
 
 # appending .domain is the MUA's job.
@@ -20,7 +24,7 @@ readme_directory = no
 # TLS parameters
 smtpd_tls_cert_file=/etc/ssl/certs/ssl-cert-snakeoil.pem
 smtpd_tls_key_file=/etc/ssl/private/ssl-cert-snakeoil.key
-smtpd_use_tls=yes
+smtpd_tls_security_level = may
 smtpd_tls_session_cache_database = btree:${data_directory}/smtpd_scache
 smtp_tls_session_cache_database = btree:${data_directory}/smtp_scache
 
@@ -31,21 +35,21 @@ smtpd_relay_restrictions = permit_mynetworks permit_sasl_authenticated defer_una
 alias_maps = hash:/etc/aliases
 alias_database = hash:/etc/aliases
 virtual_alias_maps = hash:/etc/postfix/virtual
-mydestination = {{ ansible_facts["hostname"] }}.eu-west-1.compute.internal, {{ ansible_facts["hostname"] }}.localdomain, localhost.localdomain, , localhost
-mynetworks = 127.0.0.0/8 [::ffff:127.0.0.0]/104 [::1]/128
+mydestination = $myhostname, {{ ansible_facts["hostname"] }}, {{ ansible_facts["hostname"] }}.localdomain, localhost.localdomain, localhost
+mynetworks = {{ postfix_mynetworks }}
 mailbox_size_limit = 0
 recipient_delimiter = +
-inet_interfaces = all
+inet_interfaces = {{ postfix_inet_interfaces }}
 inet_protocols = all
 
-# sets amazon SAS as relay
+# relay all outgoing mail through the SMTP provider (submission port 587)
 relayhost = [{{ smtp.host }}]:587
 
-#  use tls
-smtp_use_tls=yes
+# require STARTTLS to the relay (the password must never go in plain text)
+smtp_tls_security_level = encrypt
 
 # use sasl when authenticating to foreign SMTP servers
-smtp_sasl_auth_enable = yes 
+smtp_sasl_auth_enable = yes
 
 # path to password map file
 smtp_sasl_password_maps = hash:/etc/postfix/sasl_passwd
@@ -53,7 +57,7 @@ smtp_sasl_password_maps = hash:/etc/postfix/sasl_passwd
 # list of CAs to trust when verifying server certificate
 smtp_tls_CAfile = /etc/ssl/certs/ca-certificates.crt
 
-# eliminates default security options which are imcompatible with gmail
+# eliminates default security options which are incompatible with gmail
 smtp_sasl_security_options =
 
 sender_canonical_classes = envelope_sender, header_sender

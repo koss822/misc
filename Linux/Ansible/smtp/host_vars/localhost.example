@@ -11,3 +11,8 @@ smtp:
   fname:           'FROM USER EMAIL'
   
 rootalias:         'your@emailaddress.com'
+
+# Optional - where postfix listens and who may relay through it
+# (defaults: 127.0.0.1 only, see roles/smtp/defaults/main.yml)
+#postfix_inet_interfaces: "127.0.0.1, 192.168.1.10"
+#postfix_mynetworks: "127.0.0.0/8 [::1]/128 192.168.1.0/24"

@@ -1,3 +1,22 @@
 ---
-- name: Postfix reload
-  service: name=postfix state=reloaded
+# handlers run in the order they are listed here
+- name: Rebuild aliases
+  ansible.builtin.command: newaliases
+  changed_when: true
+
+- name: Postmap virtual
+  ansible.builtin.command: postmap /etc/postfix/virtual
+  changed_when: true
+
+- name: Postmap sasl_passwd
+  ansible.builtin.shell: |
+    postmap /etc/postfix/sasl_passwd
+    chown root:root /etc/postfix/sasl_passwd.db
+    chmod 0600 /etc/postfix/sasl_passwd.db
+  changed_when: true
+
+# restart, not reload: a change of inet_interfaces needs a full restart
+- name: Postfix restart
+  ansible.builtin.service:
+    name: postfix
+    state: restarted

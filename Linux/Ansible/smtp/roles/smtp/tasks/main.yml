@@ -1,55 +1,76 @@
 ---
-- name: SMTP installation
-  apt:
-    name="{{ packages }}"
-    state=present
-    update_cache=yes
-    cache_valid_time=2592000 # cache is valid 1 month
-  vars:
-    packages:
-      - 'postfix'
-      - 'mailutils'
-  
+- name: Install postfix, SASL modules and mail client
+  ansible.builtin.apt:
+    name:
+      - postfix
+      # without libsasl2-modules postfix fails with
+      # "SASL authentication failure: No worthy mechs found"
+      - libsasl2-modules
+      - mailutils
+      - ca-certificates
+    state: present
+    update_cache: true
+    cache_valid_time: 86400
+
 - name: Alias for root
-  lineinfile: "dest=/etc/aliases state=present regexp='^root' line='root: {{ rootalias }}'"
+  ansible.builtin.lineinfile:
+    path: /etc/aliases
+    regexp: '^root:'
+    line: "root: {{ rootalias }}"
+    create: true
+    owner: root
+    group: root
+    mode: "0644"
+  notify: Rebuild aliases
 
-- name: Set-up outgoing SMTP server, step 1
-  template: src=postfix-main.cf.j2 dest=/etc/postfix/main.cf owner=postfix group=postfix mode=0644
-  notify: Postfix reload
+# postfix requires /etc/postfix and its files to be owned by root
+# (otherwise "warning: not owned by root" on every start)
+- name: Postfix config directory owned by root
+  ansible.builtin.file:
+    path: /etc/postfix
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
 
-- name: Set-up outgoing SMTP server, step 2
-  template: src=postfix-sasl_passwd.j2 dest=/etc/postfix/sasl_passwd group=postfix mode=0644
-  register: sasl_passwd
-  notify: Postfix reload
-  
-- name: Set-up outgoing SMTP server, step 3
-  file: dest=/etc/postfix mode=755 owner=postfix group=postfix state=directory
-  notify: Postfix reload
-  
-- name: Set-up outgoing SMTP server, step 4
-  command: postmap /etc/postfix/sasl_passwd
-  when: sasl_passwd.changed
-  notify: Postfix reload
-  
-- name: Set-up outgoing SMTP server, step 5
-  command: postmap /etc/postfix/sasl_passwd
-  when: sasl_passwd.changed
-  notify: Postfix reload
-  
-- name: Set-up outgoing SMTP server, step 6
-  template: src=sender_canonical_maps.j2 dest=/etc/postfix/sender_canonical_maps owner=postfix group=postfix mode=0644
-  notify: Postfix reload
-  
-- name: Set-up outgoing SMTP server, step 7
-  template: src=header_check.j2 dest=/etc/postfix/header_check owner=postfix group=postfix mode=0644
-  notify: Postfix reload
+- name: Postfix main.cf and lookup tables
+  ansible.builtin.template:
+    src: "{{ item.src }}"
+    dest: "/etc/postfix/{{ item.dest }}"
+    owner: root
+    group: root
+    mode: "0644"
+  loop:
+    - { src: postfix-main.cf.j2, dest: main.cf }
+    - { src: sender_canonical_maps.j2, dest: sender_canonical_maps }
+    - { src: header_check.j2, dest: header_check }
+  notify: Postfix restart
 
-- name: Set-up outgoing SMTP server, step 8
-  template: src=virtual.j2 dest=/etc/postfix/virtual owner=postfix group=postfix mode=0644
-  notify: Postfix reload
-  register: pf_virtual
+- name: Virtual alias map
+  ansible.builtin.template:
+    src: virtual.j2
+    dest: /etc/postfix/virtual
+    owner: root
+    group: root
+    mode: "0644"
+  notify:
+    - Postmap virtual
+    - Postfix restart
 
-- name: Set-up outgoing SMTP server, step 9
-  command: postmap /etc/postfix/virtual
-  when: pf_virtual.changed
-  notify: Postfix reload  
+# contains the SMTP password - readable by root only
+- name: SASL password map
+  ansible.builtin.template:
+    src: postfix-sasl_passwd.j2
+    dest: /etc/postfix/sasl_passwd
+    owner: root
+    group: root
+    mode: "0600"
+  notify:
+    - Postmap sasl_passwd
+    - Postfix restart
+
+- name: Make sure postfix is enabled and running
+  ansible.builtin.service:
+    name: postfix
+    state: started
+    enabled: true

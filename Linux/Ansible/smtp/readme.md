@@ -12,6 +12,7 @@
 * Connect to Gmail or any other freemail account using SSL encrypted SMTP
 * Send e-mail to specified address (in case you are using root@yourmachine alias it sends e-mail to predefined machines
 * Tested on Ubuntu (x64, Raspberry Pi) and Debian 13
+* Config files are owned by root, `sasl_passwd` is readable by root only, STARTTLS to the relay is required (`smtp_tls_security_level = encrypt`)
 
 ### Example usage
 
@@ -29,6 +30,8 @@ cp host_vars/localhost.example host_vars/localhost
 editor host_vars/localhost
 ```
 `host_vars/localhost` is listed in `.gitignore`, so your credentials stay out of git. Ansible only reads `host_vars/localhost` - the playbook will not pick up the `.example` file.
+By default postfix listens on `127.0.0.1` only. To accept mail from other machines set `postfix_inet_interfaces` (e.g. `"127.0.0.1, 192.168.1.10"` or `"all"`) and add their network to `postfix_mynetworks` in `host_vars/localhost` - see the commented example there and `roles/smtp/defaults/main.yml`. Do not expose it to the internet: everyone in `postfix_mynetworks` can send mail through your account.
+
 2. Install ansible and run playbook
 ```
 sudo apt install ansible
