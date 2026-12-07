@@ -1,3 +1,7 @@
+# Example configuration - copy this file to host_vars/localhost and fill in
+# your own values:
+#   cp host_vars/localhost.example host_vars/localhost
+# host_vars/localhost is in .gitignore, so your credentials will not be committed.
 smtp:
   accnt:           'forexample_gmail'
   host:            'smtp.provider.com'
